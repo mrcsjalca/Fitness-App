@@ -1,5 +1,6 @@
 package org.insbaixcamp.fitnessappb.ui.vm
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,115 +13,82 @@ import retrofit2.Callback
 import retrofit2.Response
 
 class TrainingViewModel : ViewModel() {
-    //El llistat de tots els exercicis agafats de la API
-    var exercisesTmp by mutableStateOf<List<Exercise>>(
-        emptyList()
-    )
-    //Llistat d'exercicis que es mostren
-    var exercises by mutableStateOf<List<Exercise>>(
-        emptyList()
-    )
+    var loadedExercises by mutableStateOf<List<Exercise>>(emptyList())
+        private set
+
+    var query by mutableStateOf("")
+        private set
+
+    val exercises by derivedStateOf {
+        val search = query.trim()
+        if (search.isEmpty()) loadedExercises
+        else loadedExercises.filter { it.name.contains(search, ignoreCase = true) }
+    }
+
+    var totalExercises by mutableStateOf(0)
         private set
 
     var isLoading by mutableStateOf(false)
         private set
 
-    var error by mutableStateOf<String?>(null)
+    var hasError by mutableStateOf(false)
         private set
 
-    var hasNextPage by mutableStateOf(false)
+    var nextCursor by mutableStateOf<String?>(null)
         private set
 
-    private var nextCursor: String? = null
     private var currentCall: Call<ExerciseResponse>? = null
 
     init {
-        loadExercises()
-    }
-
-    //filtrar exercicis
-    fun findExercises(query: String) {
-        val filteredExercises = exercisesTmp.filter { exercise ->
-            exercise.name.contains(query, ignoreCase = true)
-        }
-        exercises = filteredExercises
-    }
-
-    // Demana la primera pàgina
-    fun loadExercises() {
-        nextCursor = null
-        hasNextPage = false
-        exercisesTmp = emptyList()
         requestExercises(null)
     }
 
-    // Demana la pàgina següent
-    fun loadMore() {
-        if (isLoading || !hasNextPage) return
+    fun findExercises(query: String) {
+        this.query = query
+    }
 
+    fun retry() {
+        if (hasError) requestExercises(nextCursor)
+    }
+
+    fun loadMore() {
+        if (hasError) return
         val cursor = nextCursor ?: return
         requestExercises(cursor)
     }
 
     private fun requestExercises(cursor: String?) {
-
         if (isLoading) return
-
         isLoading = true
-        error = null
+        hasError = false
 
-        val call = ExerciseApiClient.service
-            .getExercises(after = cursor)
-
+        val call = ExerciseApiClient.service.getExercises(after = cursor)
         currentCall = call
 
         call.enqueue(object : Callback<ExerciseResponse> {
-
-            override fun onResponse(
-                call: Call<ExerciseResponse>,
-                response: Response<ExerciseResponse>
-            ) {
+            override fun onResponse(call: Call<ExerciseResponse>, response: Response<ExerciseResponse>) {
                 if (call !== currentCall) return
 
-                isLoading = false
                 currentCall = null
-
                 val body = response.body()
-
-                if (response.isSuccessful &&
-                    body?.success == true
-                ) {
-
-                    exercisesTmp = if (cursor == null) {
-                        body.data
-                    } else {
-                        exercisesTmp + body.data
+                if (response.isSuccessful && body?.success == true) {
+                    loadedExercises = (loadedExercises + body.data).distinctBy { it.exerciseId }
+                    totalExercises = body.meta.total
+                    nextCursor = body.meta.nextCursor?.takeIf {
+                        body.meta.hasNextPage && it.isNotBlank() && it != cursor
                     }
-
-                    nextCursor = body.meta.nextCursor
-
-                    hasNextPage =
-                        body.meta.hasNextPage &&
-                                nextCursor != null
-
                 } else {
-                    error = "Error HTTP: ${response.code()}"
+                    hasError = true
                 }
-                exercises = exercisesTmp
+                isLoading = false
             }
 
-            override fun onFailure(
-                call: Call<ExerciseResponse>,
-                t: Throwable
-            ) {
+            override fun onFailure(call: Call<ExerciseResponse>, t: Throwable) {
                 if (call !== currentCall) return
 
-                isLoading = false
                 currentCall = null
-
-                if (!call.isCanceled) {
-                    error = "Error de connexió: ${t.message}"
-                }
+                hasError = !call.isCanceled
+                isLoading = false
             }
         })
     }

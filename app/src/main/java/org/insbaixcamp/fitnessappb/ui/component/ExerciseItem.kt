@@ -1,6 +1,7 @@
 package org.insbaixcamp.fitnessappb.ui.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,16 +14,26 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import org.insbaixcamp.fitnessappb.R
 import org.insbaixcamp.fitnessappb.data.Exercise
 
 @Composable
 fun ExerciseItem(exercise: Exercise) {
+    val imageUrl = exercise.gifUrl?.takeIf { it.isNotBlank() }
+    val unavailableImage = painterResource(R.drawable.ic_exercise_image_unavailable)
+    var imageUnavailable by remember(imageUrl) { mutableStateOf(imageUrl == null) }
 
     Card(
     modifier = Modifier.fillMaxWidth(),
@@ -34,12 +45,19 @@ fun ExerciseItem(exercise: Exercise) {
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            AsyncImage(
-                model = exercise.gifUrl,
-                contentDescription = exercise.name,
-                modifier = Modifier.size(96.dp),
-                contentScale = ContentScale.Fit
-            )
+            Box(Modifier.size(96.dp)) {
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = if (imageUnavailable) null else exercise.name,
+                    modifier = Modifier.matchParentSize(),
+                    fallback = unavailableImage,
+                    error = unavailableImage,
+                    onLoading = { imageUnavailable = imageUrl == null },
+                    onError = { imageUnavailable = true },
+                    onSuccess = { imageUnavailable = false },
+                    contentScale = ContentScale.Fit
+                )
+            }
 
             Spacer(Modifier.width(12.dp))
 
@@ -66,6 +84,14 @@ fun ExerciseItem(exercise: Exercise) {
                     style = MaterialTheme
                         .typography.bodySmall
                 )
+                if (imageUnavailable) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.exercise_image_unavailable),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

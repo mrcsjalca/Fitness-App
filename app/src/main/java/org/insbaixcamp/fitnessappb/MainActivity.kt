@@ -1,5 +1,6 @@
 package org.insbaixcamp.fitnessappb
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +28,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.gif.AnimatedImageDecoder
+import coil3.gif.GifDecoder
 import org.insbaixcamp.fitnessappb.ui.screen.EditProfileScreen
 import org.insbaixcamp.fitnessappb.ui.screen.ProfileScreen
 import org.insbaixcamp.fitnessappb.ui.screen.TrainingScreen
@@ -36,6 +41,17 @@ import org.insbaixcamp.fitnessappb.ui.theme.FitnessAppBTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SingletonImageLoader.setSafe { context ->
+            ImageLoader.Builder(context)
+                .components {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        add(AnimatedImageDecoder.Factory())
+                    } else {
+                        add(GifDecoder.Factory())
+                    }
+                }
+                .build()
+        }
         enableEdgeToEdge()
         setContent {
             FitnessAppBTheme {

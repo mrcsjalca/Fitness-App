@@ -1,5 +1,12 @@
 <resources>
     <string name="app_name">Fitness App B</string>
+    <string name="exercise_search">Cerca als exercicis carregats</string>
+    <string name="exercise_count">%1$,d de %2$,d exercicis carregats</string>
+    <string name="exercise_loading">S’estan carregant els exercicis…</string>
+    <string name="exercise_retry">Torna-ho a provar</string>
+    <string name="exercise_empty">No s’ha trobat cap exercici.</string>
+    <string name="exercise_connection_error">No s’han pogut carregar els exercicis.</string>
+    <string name="exercise_image_unavailable">Imatge no disponible</string>
     <string-array name="genere">
         <item>Masculí</item>
         <item>Femení</item>
